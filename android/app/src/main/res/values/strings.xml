@@ -1,15 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ScamStop</string>
     <string name="open_settings">Open settings</string>
+    <string name="mode_to_console">Developer view</string>
+    <string name="mode_to_guardian">Simple view</string>
 
-    <string name="status_ready">ScamStop is checking new messages.\n\nFlagged messages are copied to quarantine. The originals stay in your messaging app.</string>
-    <string name="status_no_sms">ScamStop cannot check incoming messages because SMS permission is off.</string>
+    <!-- Guardian View -->
+    <string name="status_title_on">Protection is on</string>
+    <string name="status_title_off">Protection is off</string>
+    <string name="status_title_quiet">Protection is on, warnings are off</string>
+    <string name="status_ready">ScamStop is checking new messages. Anything suspicious is copied here. The original stays in your messaging app.</string>
+    <string name="status_no_sms">ScamStop cannot check incoming messages because SMS permission is off. You can still try the test buttons below.</string>
     <string name="status_no_notifications">ScamStop is checking new messages. Scam warnings are off because notifications are not allowed.</string>
+    <string name="status_restricted_hint">If Android will not let you turn SMS on: open App info, tap the three dots, then choose Allow restricted settings.</string>
 
+    <string name="test_title">Test Protection</string>
+    <string name="test_intro">Tap a button to see how ScamStop reacts to a made-up message.</string>
+    <string name="test_scam">Scam</string>
+    <string name="test_promo">Promo</string>
+    <string name="test_otp">Bank OTP</string>
+    <string name="test_normal">Normal</string>
+    <string name="result_scam">Result: This looks like a scam. Do not tap links or share your OTP.</string>
+    <string name="result_promo">Result: This is advertising. ScamStop set it aside quietly.</string>
+    <string name="result_safe">Result: No scam found. This message is allowed.</string>
+    <string name="result_failed">The test could not run.</string>
+
+    <string name="messages_title">Messages set aside</string>
+    <string name="messages_note">Real messages also stay in your messaging app. Test messages exist only here.</string>
+    <string name="messages_empty">Nothing has been set aside.</string>
+    <string name="item_scam_title">This looks like a scam. Do not tap links or share your OTP.</string>
+    <string name="item_promo_title">This is advertising. ScamStop set it aside quietly.</string>
+    <string name="item_from">From %1$s</string>
+    <string name="restore">Restore</string>
+    <string name="restored_toast">Restored. This message is no longer set aside.</string>
+    <string name="purge">Purge Quarantine</string>
+    <string name="purge_title">Purge Quarantine?</string>
+    <string name="purge_message">ScamStop will delete the messages it set aside and the message text in its log. Messages you restored are kept. Your messaging app is not changed.</string>
+    <string name="purge_confirm">Purge</string>
+    <string name="purge_cancel">Cancel</string>
+    <string name="purged_toast">Quarantine purged.</string>
+
+    <!-- Developer Console -->
+    <string name="c_sim_title">// SIMULATOR</string>
+    <string name="c_sender_hint">sender, e.g. VM-HDFCBK-S</string>
+    <string name="c_body_hint">message body</string>
+    <string name="c_run">RUN</string>
+    <string name="c_preset_kyc">KYC Phishing</string>
+    <string name="c_preset_promo">DLT Promo (-P)</string>
+    <string name="c_preset_otp">Bank OTP</string>
+    <string name="c_preset_otp_link">Bank OTP + Phishing Link</string>
+    <string name="c_preset_chat">Normal Chat</string>
+    <string name="c_telemetry_title">// TELEMETRY</string>
+    <string name="c_telemetry_empty">no messages processed yet</string>
+    <string name="c_rules_title">// RULES</string>
+    <string name="c_block_sender">sender_blocklist  (always SCAM)</string>
+    <string name="c_block_keyword">keyword_blocklist  (substring, always SCAM)</string>
+    <string name="c_allow_sender">sender_allowlist  (SAFE if no link, never for -P)</string>
+    <string name="c_rule_hint">add entry</string>
+    <string name="c_add">ADD</string>
+    <string name="c_remove">DEL</string>
+    <string name="c_purge">PURGE QUARANTINE</string>
+
+    <!-- Notifications -->
     <string name="channel_name">Scam warnings</string>
     <string name="channel_description">Alerts you when a message looks like a scam</string>
     <string name="scam_title">Scam warning</string>
     <string name="scam_warning">This looks like a scam. Do not tap links or share your OTP.</string>
     <string name="scam_short">Do not tap links or share OTP.</string>
     <string name="scam_detail">%1$s\n\nFrom %2$s. The message is still in your messaging app.</string>
+    <string name="scam_detail_test">%1$s\n\nFrom %2$s. This is a test message made by ScamStop.</string>
 </resources>

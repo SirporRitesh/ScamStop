@@ -122,4 +122,17 @@ public class ScamNotifierTest {
         process("share OTP");
         assertTrue(posted().isEmpty());
     }
+
+    @Test
+    public void simulatedScamSaysItIsATestInsteadOfClaimingAnInboxCopy() {
+        new ScamNotifier(app).onResult("+919812001122",
+                pipeline.process("+919812001122", "Your account is blocked, share OTP"), true);
+
+        String detail = posted().get(0).extras
+                .getCharSequence(Notification.EXTRA_BIG_TEXT).toString();
+        assertTrue(detail, detail.startsWith(
+                "This looks like a scam. Do not tap links or share your OTP."));
+        assertTrue(detail, detail.contains("test message"));
+        assertTrue(detail, !detail.contains("messaging app"));
+    }
 }

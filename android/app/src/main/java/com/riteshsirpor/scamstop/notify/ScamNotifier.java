@@ -44,6 +44,11 @@ public final class ScamNotifier {
     }
 
     public void onResult(String sender, MessagePipeline.Result result) {
+        onResult(sender, result, false);
+    }
+
+    /** {@code simulated} messages exist only in ScamStop, so the text must not say otherwise. */
+    public void onResult(String sender, MessagePipeline.Result result, boolean simulated) {
         if (result.verdict != Verdict.SCAM) {
             return;
         }
@@ -69,7 +74,9 @@ public final class ScamNotifier {
                 .setContentText(context.getString(R.string.scam_short))
                 // The body is left out: it may hold the link we are warning about.
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(
-                        context.getString(R.string.scam_detail, warning, sender)))
+                        context.getString(
+                                simulated ? R.string.scam_detail_test : R.string.scam_detail,
+                                warning, sender)))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)

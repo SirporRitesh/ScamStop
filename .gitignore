@@ -29,3 +29,6 @@ Thumbs.db
 # Temporary files
 *.swp    
 *.swo
+
+# Keep pinned Python dependencies tracked
+!ml/requirements.txt

@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">ScamStop</string>
+    <string name="open_settings">Open settings</string>
+
+    <string name="status_ready">ScamStop is checking new messages.\n\nFlagged messages are copied to quarantine. The originals stay in your messaging app.</string>
+    <string name="status_no_sms">ScamStop cannot check incoming messages because SMS permission is off.</string>
+    <string name="status_no_notifications">ScamStop is checking new messages. Scam warnings are off because notifications are not allowed.</string>
+
+    <string name="channel_name">Scam warnings</string>
+    <string name="channel_description">Alerts you when a message looks like a scam</string>
+    <string name="scam_title">Scam warning</string>
+    <string name="scam_warning">This looks like a scam. Do not tap links or share your OTP.</string>
+    <string name="scam_short">Do not tap links or share OTP.</string>
+    <string name="scam_detail">%1$s\n\nFrom %2$s. The message is still in your messaging app.</string>
 </resources>

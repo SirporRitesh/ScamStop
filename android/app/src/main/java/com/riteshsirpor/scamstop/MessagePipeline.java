@@ -2,6 +2,8 @@ package com.riteshsirpor.scamstop;
 
 import android.content.Context;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.riteshsirpor.scamstop.data.Action;
 import com.riteshsirpor.scamstop.data.AppDatabase;
 import com.riteshsirpor.scamstop.data.QuarantineEntry;
@@ -62,10 +64,26 @@ public final class MessagePipeline {
         this.thresholds = thresholds;
     }
 
-    /** The app's pipeline. Loads the model, so build it once and reuse it. */
-    public static MessagePipeline create(Context context) throws IOException, JSONException {
+    private static MessagePipeline create(Context context) throws IOException, JSONException {
         return new MessagePipeline(AppDatabase.get(context), new SmsClassifier(context),
                 Thresholds.fromAssets(context));
+    }
+
+    private static MessagePipeline instance;
+
+    /** The process-wide pipeline, built on first use. Call it off the main thread. */
+    public static synchronized MessagePipeline get(Context context)
+            throws IOException, JSONException {
+        if (instance == null) {
+            instance = create(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    /** JVM tests cannot load TFLite, so they supply their own pipeline. Null resets. */
+    @VisibleForTesting
+    public static synchronized void setInstance(MessagePipeline pipeline) {
+        instance = pipeline;
     }
 
     /** Synchronized because the TFLite interpreter is not thread-safe. */

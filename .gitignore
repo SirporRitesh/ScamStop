@@ -1,13 +1,16 @@
-# Android Studio
+# Android Studio / Gradle
 .idea/
 *.iml
+.gradle/
+.externalNativeBuild/
+.cxx/
+/captures/
+build/
+local.properties
 *.apk
 *.aab
-build/
-.gradle/
-local.properties
 
-# Python-related files
+# Python
 __pycache__/
 *.pyc
 *.pyo
@@ -16,25 +19,28 @@ env/
 venv/
 *.log
 
-#  datasets
+# Jupyter
+.ipynb_checkpoints/
+Untitled*.ipynb
+
+# Datasets and text files (exceptions are listed at the end)
 *.csv
 *.txt
 
-# Jupyter Notebook checkpoints
-.ipynb_checkpoints/
-
-# System files
-Thumbs.db 
-
-# Temporary files
-*.swp    
+# System and editor files
+.DS_Store
+Thumbs.db
+*.swp
 *.swo
 
-# Keep pinned Python dependencies tracked
-!ml/requirements.txt
+# Local-only project notes, not shown on GitHub
+CLAUDE.md
+DEMO_SCRIPT.md
 
+# Exceptions (these must come after the rules above)
+# Pinned Python dependencies
+!ml/requirements.txt
 # Hand-written samples (no private data); raw datasets stay ignored
 !ml/data/*.csv
-
-# The OFL text must ship with the bundled JetBrains Mono font.
+# The OFL text must ship with the bundled JetBrains Mono font
 !android/app/src/main/assets/OFL-JetBrainsMono.txt

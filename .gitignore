@@ -32,3 +32,6 @@ Thumbs.db
 
 # Keep pinned Python dependencies tracked
 !ml/requirements.txt
+
+# Hand-written samples (no private data); raw datasets stay ignored
+!ml/data/*.csv

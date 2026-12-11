@@ -9,14 +9,19 @@ import static org.robolectric.Shadows.shadowOf;
 import android.Manifest;
 import android.app.Application;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.riteshsirpor.scamstop.data.AppDatabase;
+
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -26,9 +31,19 @@ public class MainActivityTest {
 
     private Application app;
 
+    private AppDatabase db;
+
     @Before
     public void setUp() {
         app = ApplicationProvider.getApplicationContext();
+        db = TestDb.create();
+        AppDatabase.setInstance(db);
+    }
+
+    @After
+    public void tearDown() {
+        AppDatabase.setInstance(null);
+        db.close();
     }
 
     private MainActivity launch() {
@@ -75,5 +90,15 @@ public class MainActivityTest {
 
         assertTrue(status(activity).contains("Scam warnings are off"));
         assertEquals(View.VISIBLE, activity.findViewById(R.id.open_settings).getVisibility());
+    }
+
+    @Test
+    public void headerStacksWhenTheSystemFontIsVeryLarge() {
+        LinearLayout normal = launch().findViewById(R.id.header);
+        assertEquals(LinearLayout.HORIZONTAL, normal.getOrientation());
+
+        RuntimeEnvironment.setFontScale(2.0f);
+        LinearLayout large = launch().findViewById(R.id.header);
+        assertEquals(LinearLayout.VERTICAL, large.getOrientation());
     }
 }

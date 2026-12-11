@@ -3,6 +3,7 @@ package com.riteshsirpor.scamstop.data;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
@@ -41,6 +42,14 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract VerdictLogDao verdictLogDao();
 
     public abstract QuarantineDao quarantineDao();
+
+    /** Tests supply an in-memory database. Null resets. */
+    @VisibleForTesting
+    public static void setInstance(AppDatabase database) {
+        synchronized (AppDatabase.class) {
+            instance = database;
+        }
+    }
 
     public static AppDatabase get(Context context) {
         if (instance == null) {

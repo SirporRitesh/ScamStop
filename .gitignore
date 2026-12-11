@@ -35,3 +35,6 @@ Thumbs.db
 
 # Hand-written samples (no private data); raw datasets stay ignored
 !ml/data/*.csv
+
+# The OFL text must ship with the bundled JetBrains Mono font.
+!android/app/src/main/assets/OFL-JetBrainsMono.txt

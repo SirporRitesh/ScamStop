@@ -11,6 +11,9 @@ public final class TestDb {
     public static AppDatabase create() {
         return Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase.class)
                 .addCallback(AppDatabase.SEED_ALLOWLIST)
+                // Room threads would make LiveData tests timing dependent.
+                .setQueryExecutor(Runnable::run)
+                .setTransactionExecutor(Runnable::run)
                 .allowMainThreadQueries()
                 .build();
     }

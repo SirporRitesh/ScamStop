@@ -1,5 +1,6 @@
 package com.riteshsirpor.scamstop.data;
 
+import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
@@ -16,6 +17,10 @@ public abstract class QuarantineDao {
     /** Entries still in quarantine, newest first. */
     @Query("SELECT * FROM quarantine WHERE restored = 0 ORDER BY id DESC")
     public abstract List<QuarantineEntry> active();
+
+    /** Same rows as {@link #active()}, re-delivered whenever the table changes. */
+    @Query("SELECT * FROM quarantine WHERE restored = 0 ORDER BY id DESC")
+    public abstract LiveData<List<QuarantineEntry>> activeLive();
 
     @Query("SELECT * FROM quarantine WHERE id = :id")
     public abstract QuarantineEntry find(long id);

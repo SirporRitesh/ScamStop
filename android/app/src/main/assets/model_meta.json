@@ -1,0 +1,12 @@
+{
+  "labels": [
+    "SAFE",
+    "PROMO",
+    "SCAM"
+  ],
+  "thresholds": {
+    "SCAM": 0.5,
+    "PROMO": 0.5
+  },
+  "vocabSize": 3000
+}

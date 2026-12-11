@@ -35,8 +35,8 @@ First match wins:
 
 1. Sender blocklist -> `SCAM`.
 2. Keyword blocklist (user-defined) -> `SCAM`.
-3. OTP/bank allowlist -> `SAFE`. A rule matches on sender, and never allows a message
-   containing a URL. The word "OTP" alone must not allow a message.
+3. OTP/bank allowlist -> `SAFE`. A rule matches on sender, never covers a `-P`
+   header, and never allows a message containing a URL. The word "OTP" alone must not allow a message.
 4. DLT header suffix `-P` (promotional) -> `PROMO`.
 5. TFLite 3-class classifier: `SCAM` if p(SCAM) is at or above its threshold, else
    `PROMO` if p(PROMO) is at or above its threshold, else `SAFE`. Thresholds come from
@@ -54,7 +54,7 @@ latency and action. Allowed messages are logged without their body.
 - A flagged message is copied into a Room quarantine with sender, body, verdict reason
   and score.
 - The user can restore a message, or "Purge Quarantine" in one tap. Both act on
-  ScamStop's own data only.
+  ScamStop's own data only. Purge also erases the message bodies kept in the verdict log.
 - When ScamStop is not the default SMS app, the original stays in the system inbox.
   The UI and README must say so and must not claim to block or delete it.
 - Optional `ROLE_SMS` default-handler mode (stretch, after M3): quarantined spam is not
@@ -93,7 +93,8 @@ A header toggle switches between the two. Both read the same Room data.
   `dataset*.csv` files stay untracked.
 
 ## Scope guardrails
-- Fully offline: no INTERNET permission, backend, analytics or accounts.
+- Fully offline: no INTERNET permission, backend, analytics or accounts. Android backup and
+  device transfer are disabled.
 - No DI framework, multi-module setup, or abstraction with a single user.
 - No foreground service or polling. A manifest `BroadcastReceiver` with `goAsync()`.
 - Permissions for M0-M3: `RECEIVE_SMS`, `POST_NOTIFICATIONS` (Android 13+). No

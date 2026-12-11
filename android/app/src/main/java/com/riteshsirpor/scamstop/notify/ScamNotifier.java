@@ -1,0 +1,80 @@
+package com.riteshsirpor.scamstop.notify;
+
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
+
+import com.riteshsirpor.scamstop.MainActivity;
+import com.riteshsirpor.scamstop.MessagePipeline;
+import com.riteshsirpor.scamstop.R;
+import com.riteshsirpor.scamstop.data.Verdict;
+
+/** Warns about SCAM messages. PROMO and SAFE never notify. */
+public final class ScamNotifier {
+
+    public static final String CHANNEL_ID = "scam_alerts";
+
+    private final Context context;
+
+    public ScamNotifier(Context context) {
+        this.context = context.getApplicationContext();
+        createChannel();
+    }
+
+    /** Here and not in an activity: an SMS can start the process with no screen open. */
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+        // Does nothing if the channel exists, so the user's own settings are kept.
+        NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
+                context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription(context.getString(R.string.channel_description));
+        channel.enableVibration(true);
+        context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
+    }
+
+    public void onResult(String sender, MessagePipeline.Result result) {
+        if (result.verdict != Verdict.SCAM) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        if (!manager.areNotificationsEnabled()) {
+            return;
+        }
+        // The quarantine row is unique per alert, so alerts never replace each other.
+        int id = (int) result.quarantineId;
+        PendingIntent open = PendingIntent.getActivity(context, 0,
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String warning = context.getString(R.string.scam_warning);
+        manager.notify(id, new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_warning)
+                .setContentTitle(context.getString(R.string.scam_title))
+                .setContentText(context.getString(R.string.scam_short))
+                // The body is left out: it may hold the link we are warning about.
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(
+                        context.getString(R.string.scam_detail, warning, sender)))
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build());
+    }
+}

@@ -13,7 +13,7 @@ import java.io.InputStream;
 import java.nio.channels.FileChannel;
 
 /** Loads the bundled model and returns class probabilities in model_meta.json label order. */
-public final class SmsClassifier implements AutoCloseable {
+public final class SmsClassifier implements Classifier, AutoCloseable {
 
     public static final int SAFE = 0;
     public static final int PROMO = 1;
@@ -32,6 +32,7 @@ public final class SmsClassifier implements AutoCloseable {
         }
     }
 
+    @Override
     public float[] predict(String message) {
         float[][] output = new float[1][3];
         interpreter.run(new float[][]{vectorizer.transform(message)}, output);
@@ -43,7 +44,7 @@ public final class SmsClassifier implements AutoCloseable {
         interpreter.close();
     }
 
-    private static String readAsset(Context context, String name) throws IOException {
+    static String readAsset(Context context, String name) throws IOException {
         try (InputStream in = context.getAssets().open(name)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];

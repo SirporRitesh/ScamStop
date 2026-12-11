@@ -26,6 +26,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
+    testOptions {
+        // Robolectric needs the real assets (model_meta.json) and resources.
+        unitTests.includeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -34,10 +38,14 @@ dependencies {
 
     implementation libs.androidx.appcompat
     implementation libs.tensorflow.lite
+    implementation libs.androidx.room.runtime
+    annotationProcessor libs.androidx.room.compiler
 
     testImplementation libs.junit
     // android.jar only stubs org.json; unit tests need a real implementation.
     testImplementation libs.json
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core
 
     androidTestImplementation libs.androidx.junit
     androidTestImplementation libs.androidx.espresso.core

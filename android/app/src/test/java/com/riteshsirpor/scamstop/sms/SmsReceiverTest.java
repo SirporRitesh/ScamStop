@@ -2,6 +2,7 @@ package com.riteshsirpor.scamstop.sms;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -23,8 +24,10 @@ import androidx.test.core.app.ApplicationProvider;
 import com.riteshsirpor.scamstop.MessagePipeline;
 import com.riteshsirpor.scamstop.TestDb;
 import com.riteshsirpor.scamstop.data.AppDatabase;
+import com.riteshsirpor.scamstop.data.Verdict;
 import com.riteshsirpor.scamstop.data.VerdictLog;
 import com.riteshsirpor.scamstop.ml.Thresholds;
+import com.riteshsirpor.scamstop.notify.SuppressionStore;
 
 import org.junit.After;
 import org.junit.Before;
@@ -43,6 +46,7 @@ public class SmsReceiverTest {
 
     private final List<String> classified = new ArrayList<>();
     private boolean classifierFails;
+    private float[] probabilities = {0.1f, 0.1f, 0.8f}; // SAFE, PROMO, SCAM
     private Application app;
     private AppDatabase db;
     private SmsReceiver receiver;
@@ -53,12 +57,13 @@ public class SmsReceiverTest {
         shadowOf(app).grantPermissions(
                 Manifest.permission.RECEIVE_SMS, Manifest.permission.POST_NOTIFICATIONS);
         db = TestDb.create();
+        SuppressionStore.get().clear();
         MessagePipeline.setInstance(new MessagePipeline(db, message -> {
             if (classifierFails) {
                 throw new IllegalStateException("model broke");
             }
             classified.add(message);
-            return new float[]{0.1f, 0.1f, 0.8f};
+            return probabilities;
         }, Thresholds.fromAssets(app)));
         receiver = new SmsReceiver();
         // Robolectric also registers the manifest receiver; keep only the observed one.
@@ -151,5 +156,39 @@ public class SmsReceiverTest {
 
         assertFalse(shadowOf(receiver).wentAsync());
         assertTrue(db.verdictLogDao().all().isEmpty());
+    }
+
+    private Verdict suppression(String body) {
+        return SuppressionStore.get().consume("+919812001122", body);
+    }
+
+    @Test
+    public void flaggedSmsArmsNotificationSuppression() throws Exception {
+        deliver(Pdus.smsReceived(Pdus.single("+919812001122", "scam text")));
+        assertEquals(Verdict.SCAM, suppression("scam text"));
+
+        probabilities = new float[]{0.1f, 0.8f, 0.1f};
+        deliver(Pdus.smsReceived(Pdus.single("+919812001122", "promo text")));
+        assertEquals(Verdict.PROMO, suppression("promo text"));
+    }
+
+    @Test
+    public void safeSmsArmsNothing() throws Exception {
+        probabilities = new float[]{0.9f, 0.05f, 0.05f};
+        deliver(Pdus.smsReceived(Pdus.single("+919812001122", "dinner at 8?")));
+
+        assertNull(suppression("dinner at 8?"));
+    }
+
+    /** Hiding the messaging app's alert would then leave a scam with no alert at all. */
+    @Test
+    public void scamKeepsTheMessagingAlertWhenScamStopCannotWarn() throws Exception {
+        shadowOf(app.getSystemService(NotificationManager.class)).setNotificationsEnabled(false);
+        deliver(Pdus.smsReceived(Pdus.single("+919812001122", "scam text")));
+        assertNull(suppression("scam text"));
+
+        probabilities = new float[]{0.1f, 0.8f, 0.1f};
+        deliver(Pdus.smsReceived(Pdus.single("+919812001122", "promo text")));
+        assertEquals(Verdict.PROMO, suppression("promo text"));
     }
 }

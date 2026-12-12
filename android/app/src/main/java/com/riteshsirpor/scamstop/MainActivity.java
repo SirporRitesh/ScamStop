@@ -1,6 +1,8 @@
 package com.riteshsirpor.scamstop;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -11,6 +13,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -68,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.open_settings).setOnClickListener(v -> startActivity(
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.fromParts("package", getPackageName(), null))));
+        findViewById(R.id.notif_enable).setOnClickListener(v -> openNotificationAccess());
         findViewById(R.id.mode_toggle).setOnClickListener(v -> {
             console = !console;
             showMode();
@@ -157,5 +161,38 @@ public class MainActivity extends AppCompatActivity {
                 && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                 || granted(Manifest.permission.POST_NOTIFICATIONS));
         guardian.showStatus(granted(Manifest.permission.RECEIVE_SMS), notifications);
+
+        boolean access = hasNotificationAccess();
+        findViewById(R.id.notif_card).setVisibility(access ? View.GONE : View.VISIBLE);
+        ((TextView) findViewById(R.id.notif_access))
+                .setText(access ? R.string.c_notif_granted : R.string.c_notif_off);
+    }
+
+    /**
+     * Read directly: NotificationManagerCompat caches the list and keeps reporting access
+     * after the setting becomes empty.
+     */
+    private boolean hasNotificationAccess() {
+        String enabled = Settings.Secure.getString(
+                getContentResolver(), "enabled_notification_listeners");
+        if (enabled == null) {
+            return false;
+        }
+        for (String name : enabled.split(":")) {
+            ComponentName component = ComponentName.unflattenFromString(name);
+            if (component != null && getPackageName().equals(component.getPackageName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void openNotificationAccess() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        } catch (ActivityNotFoundException e) {
+            // Some devices have no such screen; the feature is optional.
+            Toast.makeText(this, R.string.notif_unavailable, Toast.LENGTH_LONG).show();
+        }
     }
 }

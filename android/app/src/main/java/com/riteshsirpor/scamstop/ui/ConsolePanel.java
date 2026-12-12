@@ -23,6 +23,7 @@ import com.riteshsirpor.scamstop.data.SenderBlock;
 import com.riteshsirpor.scamstop.data.Verdict;
 import com.riteshsirpor.scamstop.data.VerdictLog;
 import com.riteshsirpor.scamstop.MessagePipeline;
+import com.riteshsirpor.scamstop.notify.SuppressionStore;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -58,6 +59,7 @@ public final class ConsolePanel {
 
         LifecycleOwner owner = (LifecycleOwner) activity;
         db.verdictLogDao().recentLive(TELEMETRY_ROWS).observe(owner, this::showTelemetry);
+        SuppressionStore.get().events().observe(owner, this::showSuppressed);
 
         ruleGroup(R.id.block_sender_input, R.id.block_sender_add, R.id.block_sender_list,
                 db.ruleDao().blockedSendersLive(),
@@ -114,10 +116,28 @@ public final class ConsolePanel {
                 .setVisibility(logs.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
+    private void showSuppressed(List<SuppressionStore.Event> events) {
+        ViewGroup list = activity.findViewById(R.id.suppressed_list);
+        list.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(activity);
+        for (SuppressionStore.Event event : events) {
+            TextView row = (TextView) inflater.inflate(R.layout.item_telemetry, list, false);
+            row.setText("[SUPPRESSED]  " + time(event.timestamp) + "\n"
+                    + "[SUPPRESSED_PKG: " + event.packageName + "]\n"
+                    + "[SENDER: " + event.sender + "] [VERDICT: " + event.verdict + "]");
+            row.setBackgroundResource(event.verdict == Verdict.SCAM
+                    ? R.drawable.border_red : R.drawable.border_amber);
+            list.addView(row);
+        }
+    }
+
+    private static String time(long timestamp) {
+        return new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date(timestamp));
+    }
+
     private CharSequence format(VerdictLog log) {
         String head = "[VERDICT: " + log.verdict + "]";
-        String text = head + "  " + new SimpleDateFormat("HH:mm:ss", Locale.ROOT)
-                .format(new Date(log.timestamp)) + "\n"
+        String text = head + "  " + time(log.timestamp) + "\n"
                 + "[SENDER: " + log.sender + "]\n"
                 + "[STAGE: " + log.stage + "] [SCORE: " + log.score + "] [LATENCY_MS: "
                 + String.format(Locale.ROOT, "%.1f", log.latencyMs) + "]\n"

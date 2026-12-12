@@ -51,6 +51,50 @@ Design choices worth knowing:
   The vectorizer is re-implemented in Java and checked against Python on shared fixtures
   (`VectorizerParityTest`), because a mismatch would silently change predictions.
 
+## Optional: hide the messaging app's alert for spam
+
+A real scam or promo normally produces two alerts: your messaging app's and ScamStop's (promo:
+the messaging app's only). If you turn on **notification access**, ScamStop dismisses the
+messaging app's notification for `SCAM` and `PROMO` messages. It is off by default and the
+app works without it.
+
+- A `NotificationListenerService` looks only at notifications from Google Messages
+  (`com.google.android.apps.messaging`), AOSP MMS (`com.android.mms`) and Samsung Messages
+  (`com.samsung.android.messaging`). It reads nothing from other apps' notifications, although
+  Android's notification access would allow it to.
+- A notification is dismissed only if its title matches the sender and its text matches the
+  body of a real SMS judged `SCAM` or `PROMO` in the last 15 seconds. Simulator messages
+  never count.
+- `SAFE` messages are left alone, including a conversation notification that holds an unread
+  `SAFE` message next to a spam one. Group summaries are never cancelled.
+- If ScamStop's own warnings are blocked, the messaging app's alert for a **scam** is kept,
+  so a scam never ends up with no alert at all. Turning off only the "Scam warnings" channel
+  is not detected.
+- The match list lives in memory. The Developer Console shows `NOTIF_ACCESS: GRANTED | OFF`
+  and a `[SUPPRESSED]` line (with `[SUPPRESSED_PKG: ...]`) for each dismissal; those lines
+  disappear when Android ends the app's process.
+
+It hides the notification only. The message stays in your inbox, unread, and the messaging
+app may already have buzzed or shown a heads-up banner before ScamStop dismisses it.
+
+### Turning it on
+
+Tap **Enable notification access** in Guardian View and switch ScamStop on.
+
+**Restricted settings (Android 13 and later, including 14+).** For an app installed outside
+the Play Store by opening the APK, Android can grey this switch out and say it is a
+restricted setting. Go to **Settings > Apps > ScamStop**, tap the three-dot menu, choose
+**Allow restricted settings**, then turn notification access on. If the menu item is not
+there, try the switch once first. This describes Android's behaviour; it has not been tried
+on a physical phone here.
+
+### What was checked
+
+On the API 36 emulator with Google Messages: the alerts for a scam and a promo were
+dismissed, the alerts for ordinary messages stayed, and a scam that was the only message
+left just ScamStop's warning in the shade. Samsung Messages and AOSP MMS are covered by unit
+tests only.
+
 ## Two views, one database
 
 A button in the header switches between them. Both read the same Room data live, so a real
@@ -102,9 +146,10 @@ rest). The first
 messages after a cold process start took 0.19 to 2.2 s in a four-message run. These are
 emulator numbers; they say nothing about a phone.
 
-**Tests** (`.\gradlew.bat assembleDebug test`): 66 unit tests pass on both the debug and
+**Tests** (`.\gradlew.bat assembleDebug test`): 91 unit tests pass on both the debug and
 release variants (rule order, pipeline, quarantine restore/purge, receiver, notifier,
-Guardian/Console UI, Simulator presets, rule add/remove). 3 on-device tests pass
+Guardian/Console UI, Simulator presets, rule add/remove, notification suppression). 3
+on-device tests passed at the previous milestone
 (`connectedDebugAndroidTest`), including one that runs every Simulator preset through the
 real TFLite model and checks that it gets the verdict its label promises.
 
@@ -113,6 +158,8 @@ real TFLite model and checks that it gets the verdict its label promises.
 - The app requests only `RECEIVE_SMS` and `POST_NOTIFICATIONS` (checked with `aapt dump
   permissions`). There is **no `INTERNET` permission**, so it cannot send anything off the
   device. It also ran in airplane mode in testing.
+- Notification access is optional and granted by you in system settings; see above for what
+  is read. With no internet permission, none of it can leave the device.
 - Android backup and device transfer are disabled (`allowBackup="false"` plus data
   extraction rules for cloud backup and device transfer).
 - `READ_SMS` is not requested. ScamStop only sees messages as they arrive.
@@ -179,6 +226,15 @@ targetSdk 36) and `ml/` is training and export (Python 3.11, scikit-learn, Keras
   number, can be allowed by the sender rule, because only links are checked.
 - Android may reduce alert volume after several alerts in a row ("notification cooldown").
 - Notification sound could not be checked on the headless emulator.
+- Alert hiding needs the messaging app to show the sender's number or header. A sender saved
+  in your contacts, or shown under a business name, is not matched and its alert stays.
+- A second unread spam message in the same conversation is recognised only while ScamStop's
+  process is still alive; otherwise the notification is left alone.
+- Android 15 and later can hide the text of messages that contain one-time codes from
+  notification listeners. Such a notification cannot be matched, so it stays.
+- On an emulator that was still booting and very overloaded, Android stopped ScamStop twice
+  ("not responding") before it finished checking an SMS, so those two messages were not
+  checked. It did not recur once the emulator had settled.
 
 ## Licences
 

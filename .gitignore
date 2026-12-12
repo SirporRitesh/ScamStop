@@ -44,3 +44,6 @@ DEMO_SCRIPT.md
 !ml/data/*.csv
 # The OFL text must ship with the bundled JetBrains Mono font
 !android/app/src/main/assets/OFL-JetBrainsMono.txt
+
+# Launcher icon source; the generated mipmaps are tracked
+/app-icon.png

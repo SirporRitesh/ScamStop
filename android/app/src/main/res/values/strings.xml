@@ -69,7 +69,7 @@
 
     <!-- Notifications -->
     <string name="channel_name">Scam warnings</string>
-    <string name="channel_description">Alerts you when a message looks like a scam</string>
+    <string name="channel_description">A silent warning when a message looks like a scam</string>
     <string name="scam_title">Scam warning</string>
     <string name="scam_warning">This looks like a scam. Do not tap links or share your OTP.</string>
     <string name="scam_short">Do not tap links or share OTP.</string>

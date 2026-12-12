@@ -1,6 +1,8 @@
 package com.riteshsirpor.scamstop.notify;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -79,17 +81,44 @@ public class ScamNotifierTest {
                 .getSavedIntent().getComponent().getClassName());
     }
 
+    private NotificationChannel channel() {
+        return (NotificationChannel) manager.getNotificationChannel(ScamNotifier.CHANNEL_ID);
+    }
+
     @Test
-    public void channelIsHighImportanceWithSoundAndVibration() {
+    public void channelIsLowImportanceWithoutSoundOrVibration() {
         new ScamNotifier(app);
         new ScamNotifier(app);
 
-        NotificationChannel channel =
-                (NotificationChannel) manager.getNotificationChannel(ScamNotifier.CHANNEL_ID);
-        assertNotNull(channel);
-        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
-        assertTrue(channel.shouldVibrate());
-        assertNotNull(channel.getSound());
+        assertEquals("scam_alerts_silent", ScamNotifier.CHANNEL_ID);
+        assertNotNull(channel());
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel().getImportance());
+        assertFalse(channel().shouldVibrate());
+        assertNull(channel().getSound());
+    }
+
+    /** Importance cannot be lowered on an existing channel, so the old one is removed. */
+    @Test
+    public void theLoudChannelFromEarlierVersionsIsDeleted() {
+        manager.createNotificationChannel(new NotificationChannel(
+                "scam_alerts", "Scam warnings", NotificationManager.IMPORTANCE_HIGH));
+
+        new ScamNotifier(app);
+
+        assertNull(manager.getNotificationChannel("scam_alerts"));
+    }
+
+    /** Before Android 8 there are no channels; the notification itself has to be quiet. */
+    @Test
+    @Config(sdk = 25)
+    public void warningIsSilentWithoutChannels() {
+        process("share OTP");
+
+        Notification notification = posted().get(0);
+        assertEquals(Notification.PRIORITY_LOW, notification.priority);
+        assertEquals(0, notification.defaults);
+        assertNull(notification.sound);
+        assertNull(notification.vibrate);
     }
 
     @Test

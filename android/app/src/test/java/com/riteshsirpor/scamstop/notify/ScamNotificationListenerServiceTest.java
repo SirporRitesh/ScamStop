@@ -168,6 +168,46 @@ public class ScamNotificationListenerServiceTest {
     }
 
     @Test
+    public void cancelsWhenTheTitleIsASavedContactsName() {
+        store.add(SENDER, BODY, Verdict.SCAM);
+
+        post(MESSAGES, conversation("Mummy", BODY));
+
+        assertEquals(0, showing());
+    }
+
+    @Test
+    public void keepsAContactsOrdinaryMessage() {
+        store.add(SENDER, BODY, Verdict.SCAM);
+
+        post(MESSAGES, conversation("Mummy", "Call me when you are free"));
+        post(MESSAGES, conversation("Mummy", "123456 is your OTP", BODY));
+
+        assertEquals(2, showing());
+    }
+
+    @Test
+    public void matchesTheBigTextWhenTheShortTextIsNotTheBody() {
+        store.add(SENDER, BODY, Verdict.SCAM);
+
+        post(MESSAGES, builder("Mummy", "New message")
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(BODY)).build());
+
+        assertEquals(0, showing());
+    }
+
+    @Test
+    public void matchesTheLatestConversationMessageWhenTheShortTextIsNotTheBody() {
+        store.add(SENDER, BODY, Verdict.SCAM);
+        Notification notification = conversation("Mummy", BODY);
+        notification.extras.putCharSequence(Notification.EXTRA_TEXT, "New message");
+
+        post(MESSAGES, notification);
+
+        assertEquals(0, showing());
+    }
+
+    @Test
     public void manifestLetsOnlyTheSystemBindTheService() throws Exception {
         ServiceInfo info = ApplicationProvider.getApplicationContext().getPackageManager()
                 .getServiceInfo(new ComponentName(ApplicationProvider.getApplicationContext(),

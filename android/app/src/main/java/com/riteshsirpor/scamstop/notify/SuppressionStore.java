@@ -87,13 +87,20 @@ public final class SuppressionStore {
     /** Uses up the matching entry if there is a live one. Null means leave the notification. */
     public synchronized Verdict consume(String title, String text) {
         long now = SystemClock.elapsedRealtime();
+        Entry match = null;
         for (Entry entry : entries) {
             if (!entry.used && now - entry.added <= TTL_MS && matches(entry, title, text)) {
-                entry.used = true;
-                return entry.verdict;
+                // Prefer the entry from this very sender over one matched on its text only.
+                if (match == null || entry.sender.equals(senderKey(title))) {
+                    match = entry;
+                }
             }
         }
-        return null;
+        if (match == null) {
+            return null;
+        }
+        match.used = true;
+        return match.verdict;
     }
 
     /** Whether this message was ever judged SCAM or PROMO, expired or used entries included. */
@@ -133,9 +140,20 @@ public final class SuppressionStore {
         events.setValue(Collections.<Event>emptyList());
     }
 
+    /**
+     * The body must match. The title must be the sender, or else a name: messaging apps show
+     * a saved contact or a business in place of the number. A different number never matches.
+     */
     private static boolean matches(Entry entry, String title, String text) {
-        return title != null && text != null
-                && entry.sender.equals(senderKey(title)) && entry.body.equals(bodyKey(text));
+        if (title == null || text == null || !entry.body.equals(bodyKey(text))) {
+            return false;
+        }
+        String shown = senderKey(title);
+        return entry.sender.equals(shown) || (!shown.isEmpty() && !isNumber(shown));
+    }
+
+    private static boolean isNumber(String senderKey) {
+        return senderKey.matches("\\d+");
     }
 
     /**

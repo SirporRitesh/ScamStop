@@ -62,16 +62,34 @@ public class SuppressionStoreTest {
     }
 
     @Test
-    public void bothSenderAndBodyMustMatch() {
+    public void theBodyMustMatchAndAnotherNumberNeverDoes() {
         store.add(SENDER, BODY, Verdict.SCAM);
 
         assertNull(store.consume("+919812003344", BODY));
-        assertNull(store.consume("Mum", BODY));
         assertNull(store.consume(SENDER, "123456 is your OTP"));
         assertNull(store.consume(SENDER, "Your KYC expired."));
         assertNull(store.consume(null, BODY));
         assertNull(store.consume(SENDER, null));
         assertEquals(Verdict.SCAM, store.consume(SENDER, BODY));
+    }
+
+    /** Messaging apps show the contact or business name instead of the number or header. */
+    @Test
+    public void aContactOrBusinessNameMatchesOnTheBodyAlone() {
+        for (String name : new String[]{"Mummy", "Mum 2", "HDFC Bank", "\u092e\u093e\u0901"}) {
+            store.add("+918530431602", BODY, Verdict.SCAM);
+            assertTrue(name, store.wasFlagged(name, BODY));
+            assertNull(name, store.consume(name, "See you at 5"));
+            assertEquals(name, Verdict.SCAM, store.consume(name, BODY));
+        }
+    }
+
+    @Test
+    public void aNameDoesNotReviveAnExpiredEntry() {
+        store.add(SENDER, BODY, Verdict.SCAM);
+        advance(15_001);
+
+        assertNull(store.consume("Mummy", BODY));
     }
 
     @Test

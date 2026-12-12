@@ -8,7 +8,7 @@ Every message gets exactly one verdict:
 
 | Verdict | Meaning | What ScamStop does |
 |---|---|---|
-| `SCAM` | Deception for money or credentials | Copies it to quarantine and posts a warning notification |
+| `SCAM` | Deception for money or credentials | Copies it to quarantine and shows a silent warning in the notification shade |
 | `PROMO` | Unwanted but not deceptive marketing | Copies it to quarantine silently (no alert) |
 | `SAFE` | Everything else | Allows it; logged without the message body |
 
@@ -36,7 +36,7 @@ One pipeline, two entry points. A real SMS and a Simulator tap take the same pat
         Room: verdict_log (stage, reason, score, latency, action)
               quarantine  (sender, body, reason, score) for SCAM and PROMO
                                |
-        ScamNotifier: a notification, for SCAM only
+        ScamNotifier: a silent notification, for SCAM only
 ```
 
 Design choices worth knowing:
@@ -54,7 +54,8 @@ Design choices worth knowing:
 ## Optional: hide the messaging app's alert for spam
 
 A real scam or promo normally produces two alerts: your messaging app's and ScamStop's (promo:
-the messaging app's only). If you turn on **notification access**, ScamStop dismisses the
+the messaging app's only). ScamStop's scam warning is silent: no sound, vibration or
+pop-up banner. If you turn on **notification access**, ScamStop dismisses the
 messaging app's notification for `SCAM` and `PROMO` messages. It is off by default and the
 app works without it.
 
@@ -62,8 +63,9 @@ app works without it.
   (`com.google.android.apps.messaging`), AOSP MMS (`com.android.mms`) and Samsung Messages
   (`com.samsung.android.messaging`). It reads nothing from other apps' notifications, although
   Android's notification access would allow it to.
-- A notification is dismissed only if its title matches the sender and its text matches the
-  body of a real SMS judged `SCAM` or `PROMO` in the last 15 seconds. Simulator messages
+- A notification is dismissed only if its text matches the body of a real SMS judged `SCAM`
+  or `PROMO` in the last 15 seconds. Its title must be that sender or a name (a saved contact
+  or business, such as "Mummy"); a different phone number never matches. Simulator messages
   never count.
 - `SAFE` messages are left alone, including a conversation notification that holds an unread
   `SAFE` message next to a spam one. Group summaries are never cancelled.
@@ -92,7 +94,8 @@ on a physical phone here.
 
 On the API 36 emulator with Google Messages: the alerts for a scam and a promo were
 dismissed, the alerts for ordinary messages stayed, and a scam that was the only message
-left just ScamStop's warning in the shade. Samsung Messages and AOSP MMS are covered by unit
+left just ScamStop's warning in the shade. A scam from a number saved as a contact was
+dismissed too. Samsung Messages and AOSP MMS are covered by unit
 tests only.
 
 ## Two views, one database
@@ -146,7 +149,7 @@ rest). The first
 messages after a cold process start took 0.19 to 2.2 s in a four-message run. These are
 emulator numbers; they say nothing about a phone.
 
-**Tests** (`.\gradlew.bat assembleDebug test`): 91 unit tests pass on both the debug and
+**Tests** (`.\gradlew.bat assembleDebug test`): 99 unit tests pass on both the debug and
 release variants (rule order, pipeline, quarantine restore/purge, receiver, notifier,
 Guardian/Console UI, Simulator presets, rule add/remove, notification suppression). 3
 on-device tests passed at the previous milestone
@@ -224,10 +227,11 @@ targetSdk 36) and `ml/` is training and export (Python 3.11, scikit-learn, Keras
   TRAI header registry.
 - A link-free scam sent under a listed bank header, or a scam that asks you to call a phone
   number, can be allowed by the sender rule, because only links are checked.
-- Android may reduce alert volume after several alerts in a row ("notification cooldown").
-- Notification sound could not be checked on the headless emulator.
-- Alert hiding needs the messaging app to show the sender's number or header. A sender saved
-  in your contacts, or shown under a business name, is not matched and its alert stays.
+- With alert hiding on, a scam's only lasting sign is ScamStop's silent warning, which is
+  easy to miss. The messaging app may buzz once before its alert is dismissed.
+- When a notification shows a name, only the text can be compared. If two senders send
+  identical text within 15 seconds and only one is flagged (for example by your sender
+  blocklist), the other's named notification could be dismissed.
 - A second unread spam message in the same conversation is recognised only while ScamStop's
   process is still alive; otherwise the notification is left alone.
 - Android 15 and later can hide the text of messages that contain one-time codes from

@@ -18,10 +18,15 @@ import com.riteshsirpor.scamstop.MessagePipeline;
 import com.riteshsirpor.scamstop.R;
 import com.riteshsirpor.scamstop.data.Verdict;
 
-/** Warns about SCAM messages. PROMO and SAFE never notify. */
+/**
+ * Warns about SCAM messages with a silent banner in the notification shade. PROMO and SAFE
+ * never notify.
+ */
 public final class ScamNotifier {
 
-    public static final String CHANNEL_ID = "scam_alerts";
+    public static final String CHANNEL_ID = "scam_alerts_silent";
+    /** The loud channel of earlier versions. Android cannot lower an existing channel. */
+    private static final String OLD_CHANNEL_ID = "scam_alerts";
 
     private final Context context;
 
@@ -37,10 +42,13 @@ public final class ScamNotifier {
         }
         // Does nothing if the channel exists, so the user's own settings are kept.
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH);
+                context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW);
         channel.setDescription(context.getString(R.string.channel_description));
-        channel.enableVibration(true);
-        context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(channel);
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID);
     }
 
     public void onResult(String sender, MessagePipeline.Result result) {
@@ -78,8 +86,7 @@ public final class ScamNotifier {
                                 simulated ? R.string.scam_detail_test : R.string.scam_detail,
                                 warning, sender)))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build());

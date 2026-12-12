@@ -12,8 +12,11 @@ import androidx.core.app.NotificationCompat;
 
 import com.riteshsirpor.scamstop.data.Verdict;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -59,27 +62,43 @@ public class ScamNotificationListenerService extends NotificationListenerService
         }
         Bundle extras = notification.extras;
         String title = string(extras.getCharSequence(Notification.EXTRA_TITLE));
-        String text = string(extras.getCharSequence(Notification.EXTRA_TEXT));
-        if (holdsUnflaggedMessage(notification, title)) {
+        List<NotificationCompat.MessagingStyle.Message> messages = messages(notification);
+        if (holdsUnflaggedMessage(messages, title)) {
             return;
         }
+        // Apps differ in which of these carries the whole message.
+        List<CharSequence> texts = new ArrayList<>();
+        texts.add(extras.getCharSequence(Notification.EXTRA_TEXT));
+        texts.add(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+        if (!messages.isEmpty()) {
+            texts.add(messages.get(messages.size() - 1).getText());
+        }
         SuppressionStore store = SuppressionStore.get();
-        Verdict verdict = store.consume(title, text);
-        if (verdict != null) {
-            cancelNotification(sbn.getKey());
-            store.logSuppressed(sbn.getPackageName(), title, verdict);
+        for (CharSequence text : texts) {
+            Verdict verdict = store.consume(title, string(text));
+            if (verdict != null) {
+                cancelNotification(sbn.getKey());
+                store.logSuppressed(sbn.getPackageName(), title, verdict);
+                return;
+            }
         }
     }
 
-    /** A conversation notification can also carry an unread OTP, which must stay visible. */
-    private static boolean holdsUnflaggedMessage(Notification notification, String title) {
+    /** The conversation in the notification, or empty if it is not one. */
+    private static List<NotificationCompat.MessagingStyle.Message> messages(
+            Notification notification) {
         NotificationCompat.MessagingStyle style =
                 NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(
                         notification);
-        if (style == null) {
-            return false;
-        }
-        for (NotificationCompat.MessagingStyle.Message message : style.getMessages()) {
+        return style == null
+                ? Collections.<NotificationCompat.MessagingStyle.Message>emptyList()
+                : style.getMessages();
+    }
+
+    /** A conversation notification can also carry an unread OTP, which must stay visible. */
+    private static boolean holdsUnflaggedMessage(
+            List<NotificationCompat.MessagingStyle.Message> messages, String title) {
+        for (NotificationCompat.MessagingStyle.Message message : messages) {
             if (!SuppressionStore.get().wasFlagged(title, string(message.getText()))) {
                 return true;
             }

@@ -11,8 +11,11 @@ import android.Manifest;
 import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -31,6 +34,8 @@ import com.riteshsirpor.scamstop.data.QuarantineEntry;
 import com.riteshsirpor.scamstop.data.Verdict;
 import com.riteshsirpor.scamstop.data.VerdictLog;
 import com.riteshsirpor.scamstop.ml.Thresholds;
+import com.riteshsirpor.scamstop.notify.ScamNotificationListenerService;
+import com.riteshsirpor.scamstop.notify.SuppressionStore;
 
 import org.junit.After;
 import org.junit.Before;
@@ -65,6 +70,7 @@ public class DemoUiTest {
         shadowOf(app).grantPermissions(Manifest.permission.RECEIVE_SMS,
                 Manifest.permission.POST_NOTIFICATIONS);
         db = TestDb.create();
+        SuppressionStore.get().clear();
         AppDatabase.setInstance(db);
         pipeline = new MessagePipeline(db, message -> {
             String m = message.toLowerCase();
@@ -235,7 +241,8 @@ public class DemoUiTest {
         float density = activity.getResources().getDisplayMetrics().density;
         List<Button> buttons = new java.util.ArrayList<>();
         for (int id : new int[]{R.id.mode_toggle, R.id.test_scam, R.id.test_promo,
-                R.id.test_otp, R.id.test_normal, R.id.purge_button, R.id.open_settings}) {
+                R.id.test_otp, R.id.test_normal, R.id.purge_button, R.id.open_settings,
+                R.id.notif_enable}) {
             buttons.add(view(id));
         }
         buttons.add(list(R.id.guardian_list).getChildAt(0).findViewById(R.id.item_restore));
@@ -446,6 +453,64 @@ public class DemoUiTest {
         typeInto(R.id.block_sender_input, "   ");
         click(R.id.block_sender_add);
         assertTrue(db.ruleDao().blockedSenders().isEmpty());
+    }
+
+    // --- notification access -----------------------------------------------------------
+
+    private void grantNotificationAccess() {
+        Settings.Secure.putString(app.getContentResolver(), "enabled_notification_listeners",
+                new ComponentName(app, ScamNotificationListenerService.class).flattenToString());
+        controller.pause().resume(); // as when returning from system settings
+        idle();
+    }
+
+    @Test
+    public void guardianOffersNotificationAccessOnlyUntilItIsGranted() {
+        assertEquals(View.VISIBLE, view(R.id.notif_card).getVisibility());
+
+        click(R.id.notif_enable);
+        Intent started = shadowOf(activity).getNextStartedActivity();
+        assertEquals(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, started.getAction());
+
+        grantNotificationAccess();
+        assertEquals(View.GONE, view(R.id.notif_card).getVisibility());
+
+        Settings.Secure.putString(app.getContentResolver(), "enabled_notification_listeners", null);
+        controller.pause().resume();
+        idle();
+        assertEquals(View.VISIBLE, view(R.id.notif_card).getVisibility());
+    }
+
+    @Test
+    public void consoleShowsWhetherNotificationAccessIsGranted() {
+        showConsole();
+        assertEquals("NOTIF_ACCESS: OFF", text(view(R.id.notif_access)));
+
+        grantNotificationAccess();
+        assertEquals("NOTIF_ACCESS: GRANTED", text(view(R.id.notif_access)));
+    }
+
+    @Test
+    public void telemetryShowsSuppressedNotifications() {
+        showConsole();
+        SuppressionStore.get().logSuppressed(
+                "com.google.android.apps.messaging", "+919812001122", Verdict.SCAM);
+        idle();
+
+        assertEquals(1, list(R.id.suppressed_list).getChildCount());
+        String line = text(list(R.id.suppressed_list).getChildAt(0));
+        assertTrue(line, line.contains("[SUPPRESSED]"));
+        assertTrue(line, line.contains("[SUPPRESSED_PKG: com.google.android.apps.messaging]"));
+        assertTrue(line, line.contains("[SENDER: +919812001122]"));
+        assertTrue(line, line.contains("[VERDICT: SCAM]"));
+    }
+
+    @Test
+    public void simulatorNeverArmsSuppression() {
+        click(R.id.test_scam);
+
+        assertFalse(SuppressionStore.get().wasFlagged(Presets.KYC_PHISHING.sender,
+                Presets.KYC_PHISHING.body));
     }
 
     private static List<String> Arrays_asList(String... items) {

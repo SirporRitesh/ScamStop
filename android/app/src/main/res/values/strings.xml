@@ -14,6 +14,10 @@
     <string name="status_no_notifications">ScamStop is checking new messages. Scam warnings are off because notifications are not allowed.</string>
     <string name="status_restricted_hint">If Android will not let you turn SMS on: open App info, tap the three dots, then choose Allow restricted settings.</string>
 
+    <string name="notif_offer">Want ScamStop to hide spam alerts from your messaging app?</string>
+    <string name="notif_enable">Enable notification access</string>
+    <string name="notif_unavailable">This phone has no notification access screen.</string>
+
     <string name="test_title">Test Protection</string>
     <string name="test_intro">Tap a button to see how ScamStop reacts to a made-up message.</string>
     <string name="test_scam">Scam</string>
@@ -41,6 +45,8 @@
     <string name="purged_toast">Quarantine purged.</string>
 
     <!-- Developer Console -->
+    <string name="c_notif_granted">NOTIF_ACCESS: GRANTED</string>
+    <string name="c_notif_off">NOTIF_ACCESS: OFF</string>
     <string name="c_sim_title">// SIMULATOR</string>
     <string name="c_sender_hint">sender, e.g. VM-HDFCBK-S</string>
     <string name="c_body_hint">message body</string>

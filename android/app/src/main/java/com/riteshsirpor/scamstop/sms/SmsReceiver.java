@@ -9,10 +9,13 @@ import android.provider.Telephony;
 import android.telephony.SmsMessage;
 import android.util.Log;
 
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.riteshsirpor.scamstop.MessagePipeline;
+import com.riteshsirpor.scamstop.data.Verdict;
 import com.riteshsirpor.scamstop.notify.ScamNotifier;
+import com.riteshsirpor.scamstop.notify.SuppressionStore;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -84,8 +87,15 @@ public class SmsReceiver extends BroadcastReceiver {
             MessagePipeline pipeline = MessagePipeline.get(context);
             ScamNotifier notifier = new ScamNotifier(context);
             for (Map.Entry<String, String> message : messages.entrySet()) {
-                notifier.onResult(message.getKey(),
-                        pipeline.process(message.getKey(), message.getValue()));
+                MessagePipeline.Result result =
+                        pipeline.process(message.getKey(), message.getValue());
+                // Hiding a scam's messaging alert is only safe if ScamStop's warning shows.
+                if (result.verdict != Verdict.SCAM
+                        || NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                    SuppressionStore.get()
+                            .add(message.getKey(), message.getValue(), result.verdict);
+                }
+                notifier.onResult(message.getKey(), result);
             }
         } catch (Exception e) {
             Log.e(TAG, "Could not check an incoming SMS", e);
